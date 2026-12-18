@@ -44,9 +44,9 @@ We need to add some minimal configuration to our Keycloak server in order to use
 1. For Client `front-marmelab`, under **Settings**, edit the **Access settings** to the following:
   - Root URL: http://localhost:8081/
   - Home URL: http://localhost:8081/
-  - Valid redirect URIs: http://localhost:8081/*
-  - Valid post logout redirect URIs: http://localhost:8081/*
-  - Web origins: *
+  - Valid redirect URIs: http://localhost:8081/auth-callback
+  - Valid post logout redirect URIs: http://localhost:8081/login
+  - Web origins: +
 15. Click **Save**. Your keycloak instance is fully configured.
 
 ### Using the Simple Demo
