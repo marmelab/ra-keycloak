@@ -30,12 +30,9 @@ const config: KeycloakConfig = {
 };
 
 const initOptions: KeycloakInitOptions = {
-    // Optional: makes Keycloak check that a user session already exists when it initializes
-    // and immediately consider the user as authenticated if one exists.
-    onLoad: 'check-sso',
-    // Optional: makes Keycloak check that a user session already exists when it initializes and redirect them to the Keycloak login page if not.
-    // It's not necessary with react-admin as it already has a process for that (authProvider.checkAuth)
-    // onLoad: 'login-required',
+    // Don't set onLoad ('check-sso' or 'login-required'): it makes Keycloak redirect back to the current page,
+    // which only works with a wildcard redirect URI. react-admin already reuses the Keycloak session
+    // through authProvider.checkAuth and the LoginPage.
     // Required when using react-router HashRouter (or createHashRouter)
     // responseMode: 'query',
 };
@@ -56,7 +53,7 @@ const authProvider = keycloakAuthProvider(keycloakClient, {
     onPermissions: getPermissions,
     /* Uncomment to test HashRouter */
     // loginRedirectUri: '/#/auth-callback',
-    // logoutRedirectUri: '/#/login',
+    // logoutRedirectUri: '/',
 });
 
 const dataProvider = keyCloakTokenDataProviderBuilder(
@@ -72,7 +69,6 @@ const App = () => {
             i18nProvider={i18nProvider}
             title="Example Admin"
             layout={Layout}
-            // Optional when using login-required init option on keycloak
             loginPage={LoginPage}
         >
             {permissions => (

@@ -1,3 +1,9 @@
+## 3.0.1
+
+- Fix `logout` ending the Keycloak session when react-admin calls it after `checkAuth` fails, for instance when users reload the page. The `<LoginPage>` now reuses the Keycloak session, so the `onLoad` init option is no longer needed
+- Document how to configure the Keycloak client with exact redirect URIs. Several Keycloak vulnerabilities ([CVE-2026-3872](https://nvd.nist.gov/vuln/detail/CVE-2026-3872), [CVE-2026-7504](https://nvd.nist.gov/vuln/detail/CVE-2026-7504), [CVE-2026-9689](https://nvd.nist.gov/vuln/detail/CVE-2026-9689), [CVE-2026-9800](https://nvd.nist.gov/vuln/detail/CVE-2026-9800)) only affect clients with wildcard redirect URIs, which the demo setup and the `onLoad` init option required
+- Require `keycloak-js` 26.2.5 or later, which removes the hash fragment from the redirect URI, so that apps using a HashRouter can register an exact redirect URI
+
 ## 3.0.0
 
 - Publish modern ESM and CommonJS package exports ([#13](https://github.com/marmelab/ra-keycloak/pull/13))

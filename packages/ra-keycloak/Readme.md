@@ -58,12 +58,7 @@ const config: KeycloakConfig = {
 
 // here you can set options for the keycloak client
 const initOptions: KeycloakInitOptions = {
-    // Optional: makes Keycloak check that a user session already exists when it initializes
-    // and immediately consider the user as authenticated if one exists.
-    onLoad: 'check-sso',
-    // Optional: makes Keycloak check that a user session already exists when it initializes and redirect them to the Keycloak login page if not.
-    // It's not necessary with react-admin as it already has a process for that (authProvider.checkAuth)
-    // onLoad: 'login-required',
+    // Don't set onLoad ('check-sso' or 'login-required'), see "Configuring the Keycloak Client" below.
     // Required when using react-router HashRouter (or createHashRouter)
     // responseMode: 'query'
 };
@@ -94,7 +89,6 @@ export const App = () => {
         <Admin
             authProvider={authProvider}
             dataProvider={dataProvider}
-            // Optional when using login-required init option on keycloak
             loginPage={LoginPage}
         >
             {permissions => (
@@ -110,6 +104,22 @@ export const App = () => {
 };
 ```
 
+## Configuring the Keycloak Client
+
+Register your application in Keycloak as a public OpenID Connect client, with **exact** URIs:
+
+| Client setting                  | Value                                     |
+| ------------------------------- | ----------------------------------------- |
+| Valid redirect URIs             | `https://admin.example.com/auth-callback` |
+| Valid post logout redirect URIs | `https://admin.example.com/login`         |
+| Web origins                     | `+`                                       |
+
+These are the URIs `keycloakAuthProvider` sends to Keycloak. Change them accordingly if you set its `loginRedirectUri` or `logoutRedirectUri` options.
+
+Don't use wildcards such as `https://admin.example.com/*`, nor a `*` web origin: Keycloak recommends exact redirect URIs, and several Keycloak vulnerabilities only affect clients with wildcard redirect URIs ([CVE-2026-3872](https://nvd.nist.gov/vuln/detail/CVE-2026-3872), [CVE-2026-7504](https://nvd.nist.gov/vuln/detail/CVE-2026-7504), [CVE-2026-9689](https://nvd.nist.gov/vuln/detail/CVE-2026-9689), [CVE-2026-9800](https://nvd.nist.gov/vuln/detail/CVE-2026-9800)). These vulnerabilities are fixed in the Keycloak server, so keep it up to date as well.
+
+That's also why you shouldn't set the `onLoad` Keycloak init option: both `check-sso` and `login-required` make Keycloak redirect back to the current page, which only works with a wildcard redirect URI. You don't need it anyway: when users reload the page, react-admin sends them to the `<LoginPage>`, which reuses their Keycloak session and brings them back to the page they were on.
+
 ## `keycloakAuthProvider` Parameters
 
 A function that returns an `authProvider`. It requires a Keycloak client as its first parameter.
@@ -122,7 +132,7 @@ import { keycloakClient } from './keycloakClient';
 export const authProvider = keycloakAuthProvider(
     keycloakClient,
     {
-        initOptions: { onLoad: 'check-sso' },
+        initOptions: { checkLoginIframe: false },
     }
 );
 ```
@@ -170,7 +180,7 @@ export const App = () => {
         <Admin
             authProvider={authProvider}
             dataProvider={dataProvider}
-            // Make sure you use the LoginPage provided by ra-keycloak if you didn't set the onLoad keycloak init option to 'login-required'
+            // Make sure you use the LoginPage provided by ra-keycloak
             loginPage={LoginPage}
         >
             {/* ... */}
@@ -181,7 +191,7 @@ export const App = () => {
 
 ## Using ra-keycloak with the HashRouter
 
-If for some reason you can't use [`createBrowserRouter`](https://reactrouter.com/en/main/routers/create-browser-router) nor [`BrowserRouter`](https://reactrouter.com/en/main/router-components/browser-router), you'll have to set the `responseMode` Keycloak init option to `"query"` and the `keycloakAuthProvider.loginRedirectUri` to `/#/auth-callback`. If your application does not have routes accessible to anonymous users, you should also set the `keycloakAuthProvider.logoutRedirectUri` to `/#/login`:
+If for some reason you can't use [`createBrowserRouter`](https://reactrouter.com/en/main/routers/create-browser-router) nor [`BrowserRouter`](https://reactrouter.com/en/main/router-components/browser-router), you'll have to set the `responseMode` Keycloak init option to `"query"`, the `keycloakAuthProvider.loginRedirectUri` to `/#/auth-callback` and the `keycloakAuthProvider.logoutRedirectUri` to `/`:
 
 ```tsx
 const keycloakClient = new Keycloak({
@@ -194,12 +204,14 @@ const authProvider = keycloakAuthProvider(keycloakClient, {
         responseMode: 'query',
     },
     loginRedirectUri: `/#/auth-callback`,
-    logoutRedirectUri: `/#/login`,
+    logoutRedirectUri: `/`,
     onPermissions: getPermissions,
 });
 ```
 
 This is because Keycloak passes its parameters for authentication in the URL hash fragment by default and it's not compatible with [createHashRouter](https://reactrouter.com/en/main/routers/create-hash-router) nor [`<HashRouter>`](https://reactrouter.com/en/main/router-components/hash-router).
+
+In the Keycloak client, set both the valid redirect URIs and the valid post logout redirect URIs to `https://admin.example.com/`. Keycloak doesn't accept redirect URIs with a hash fragment: `keycloak-js` removes the `#/auth-callback` fragment from the redirect URI it sends, and restores it after login.
 
 ## Demo
 
