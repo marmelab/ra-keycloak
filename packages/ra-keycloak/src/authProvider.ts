@@ -50,7 +50,7 @@ import jwt_decode from 'jwt-decode';
  *
  * const App = () => {
  *     const authProvider = keycloakAuthProvider(keycloakClient, {
- *         initOptions: { onLoad: 'login-required' },
+ *         initOptions: { checkLoginIframe: false },
  *         onPermissions: getPermissions,
  *     });
  *     const dataProvider = simpleRestProvider('$API_URL', httpClient(keycloakClient));
@@ -122,6 +122,11 @@ export const keycloakAuthProvider = (
             }
         }
         await initKeyCloakClient(keycloakClient, options.initOptions);
+        if (!keycloakClient.authenticated) {
+            // react-admin calls logout when checkAuth fails, e.g. on page reload:
+            // keep the Keycloak session so that the login page can reuse it
+            return;
+        }
         keycloakClient.logout({
             redirectUri,
         });
