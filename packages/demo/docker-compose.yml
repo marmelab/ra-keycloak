@@ -18,6 +18,8 @@ services:
       
   keycloak:
     image: quay.io/keycloak/keycloak:latest
+    # Keycloak ships security fixes often: never run a stale cached image
+    pull_policy: always
     environment:
       DB_VENDOR: POSTGRES
       DB_ADDR: postgres
